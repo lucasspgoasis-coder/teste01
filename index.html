@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fazenda Oásis - Gestão de Vazão</title>
+    <meta name="theme-color" content="#0F6A52">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Resumo dos Poços">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" crossorigin="anonymous">
+    
+    <link rel="icon" type="image/png" sizes="192x192" href="https://i.imgur.com/aRQ2VUl.png">
+    <link rel="apple-touch-icon" href="https://i.imgur.com/aRQ2VUl.png">
+    
+    <link rel="manifest" href='data:application/manifest+json,{"name":"Fazenda Oásis","short_name":"Oásis","start_url":".","display":"standalone","background_color":"#F8FAFC","theme_color":"#0F6A52","icons":[{"src":"https://i.imgur.com/aRQ2VUl.png","sizes":"192x192","type":"image/png"}]}'>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.3/babel.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    
+    <style>
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: linear-gradient(180deg, #F8FAFC 0%, #F1F5F9 100%);
+            color: #0F172A;
+            min-height: 100vh;
+        }
+
+        #export-container {
+            position: absolute;
+            left: -9999px;
+            top: -9999px;
+            width: 1200px;
+            background: #FFFFFF;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .horizontal-ruler-track {
+            width: 100%;
+            height: 28px;
+            background: #F1F5F9;
+            border-radius: 8px;
+            position: relative;
+            border: 1px solid #E2E8F0;
+            overflow: visible;
+        }
+
+        .horizontal-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3B82F6 0%, #1D4ED8 100%);
+            transition: width 0.5s ease;
+            border-radius: 7px;
+        }
+
+        .h-mark {
+            position: absolute;
+            top: 0;
+            width: 2px;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.08);
+        }
+
+        .h-mark-label {
+            position: absolute;
+            top: 32px;
+            transform: translateX(-50%);
+            font-size: 10px;
+            font-weight: 800;
+            color: #475569;
+        }
+
+        .app-surface {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            box-shadow: 0 8px 30px rgba(15, 23, 42, 0.04);
+        }
+        
+        .panel-title {
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: #64748B;
+        }
+        
+        .export-stat-card {
+            border-radius: 20px;
+            padding: 20px 18px;
+            min-height: 140px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+        }
+
+        .table-row-spacing th,
+        .table-row-spacing td {
+            padding-top: 18px;
+            padding-bottom: 18px;
+            vertical-align: middle;
+        }
+
+        .animate-hours-badge-emerald { animation: border-glow-emerald 2.5s infinite ease-in-out; }
+        @keyframes border-glow-emerald {
+            0%, 100% { border-color: rgba(16, 185, 129, 0.7); box-shadow: 0 0 4px rgba(16, 185, 129, 0.2), inset 0 0 2px rgba(16, 185, 129, 0.1); }
+            50% { border-color: rgba(5, 150, 105, 1); box-shadow: 0 0 14px rgba(16, 185, 129, 0.55), inset 0 0 4px rgba(16, 185, 129, 0.2); }
+        }
+
+        .animate-hours-badge-amber { animation: border-glow-amber 2.5s infinite ease-in-out; }
+        @keyframes border-glow-amber {
+            0%, 100% { border-color: rgba(245, 158, 11, 0.7); box-shadow: 0 0 4px rgba(245, 158, 11, 0.2), inset 0 0 2px rgba(245, 158, 11, 0.1); }
+            50% { border-color: rgba(217, 119, 6, 1); box-shadow: 0 0 14px rgba(245, 158, 11, 0.55), inset 0 0 4px rgba(245, 158, 11, 0.2); }
+        }
+
+        .animate-hours-badge-blue { animation: border-glow-blue 2.5s infinite ease-in-out; }
+        @keyframes border-glow-blue {
+            0%, 100% { border-color: rgba(59, 130, 246, 0.7); box-shadow: 0 0 4px rgba(59, 130, 246, 0.2), inset 0 0 2px rgba(59, 130, 246, 0.1); }
+            50% { border-color: rgba(37, 99, 235, 1); box-shadow: 0 0 14px rgba(59, 130, 246, 0.55), inset 0 0 4px rgba(59, 130, 246, 0.2); }
+        }
+
+        .animate-hours-badge-rose { animation: border-glow-rose 2.5s infinite ease-in-out; }
+        @keyframes border-glow-rose {
+            0%, 100% { border-color: rgba(244, 63, 94, 0.7); box-shadow: 0 0 4px rgba(244, 63, 94, 0.2), inset 0 0 2px rgba(244, 63, 94, 0.1); }
+            50% { border-color: rgba(225, 29, 72, 1); box-shadow: 0 0 14px rgba(244, 63, 94, 0.55), inset 0 0 4px rgba(244, 63, 94, 0.2); }
+        }
+
+        .dot-pulse {
+            animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes pulse-ring {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: .5; transform: scale(1.2); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel" data-presets="react">
+        const { useState, useEffect, useMemo, useRef } = React;
+
+        const OASIS_LOGO_URL = "https://i.imgur.com/aRQ2VUl.png";
+        const POCOS_LIST = Array.from({ length: 17 }, (_, i) => `POÇO ${String(i + 1).padStart(2, '0')}`);
+        const MOTIVOS_LIST = ["TANQUE CHEIO", "MANUTENÇÃO", "ELÉTRICA", "AGUARDANDO", "OUTROS"];
+        const MAX_NIVEL = 4.71; 
+        const MARKERS = [0, 1, 2, 3, 4, 4.71];
+
+        const calcularDiasParado = (dataParada, timestampRegistro) => {
+            if (!dataParada) return 0;
+            const inicio = new Date(dataParada + 'T00:00:00');
+            const fim = new Date(timestampRegistro);
+            inicio.setHours(0,0,0,0);
+            fim.setHours(0,0,0,0);
+            const diff = Math.round((fim - inicio) / (1000 * 60 * 60 * 24));
+            return diff >= 0 ? diff : 0;
+        };
+
+        const getTimeBadgeStyles = (reg) => {
+            if (reg.status === 'ligado') {
+                return { bg: 'bg-emerald-50', border: 'border-emerald-500', text: 'text-emerald-800', icon: 'text-emerald-600', anim: 'animate-hours-badge-emerald' };
+            }
+            if (reg.status === 'religado') {
+                return { bg: 'bg-amber-50', border: 'border-amber-400', text: 'text-amber-800', icon: 'text-amber-600', anim: 'animate-hours-badge-amber' };
+            }
+            if (reg.status === 'desligado') {
+                if (reg.motivo === 'TANQUE CHEIO') {
+                    return { bg: 'bg-blue-50', border: 'border-blue-400', text: 'text-blue-800', icon: 'text-blue-600', anim: 'animate-hours-badge-blue' };
+                } else {
+                    return { bg: 'bg-rose-50', border: 'border-rose-400', text: 'text-rose-800', icon: 'text-rose-600', anim: 'animate-hours-badge-rose' };
+                }
+            }
+            return { bg: 'bg-slate-50', border: 'border-slate-300', text: 'text-slate-800', icon: 'text-slate-600', anim: '' };
+        };
+
+        const SvgIcon = ({ name, className = "w-4 h-4" }) => {
+            const icons = {
+                trash: <><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></>,
+                image: <><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></>,
+                droplet: <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />,
+                activity: <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />,
+                database: <><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></>,
+                clock: <><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>,
+                clipboard: <><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></>,
+                alertCircle: <><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></>,
+                smartphone: <><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></>,
+                tool: <><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></>,
+                power: <><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></>,
+                edit: <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></>
+            };
+            return <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>{icons[name]}</svg>;
+        };
+
+        const HorizontalRuler = ({ percentage, value, compact = false, exportMode = false }) => (
+            <div className="w-full">
+                <div className={`relative ${exportMode ? 'mb-10' : 'mb-12'}`}>
+                    <div className={exportMode ? 'w-full h-6 bg-slate-100 rounded-lg relative border border-slate-200 overflow-visible' : 'horizontal-ruler-track'}>
+                        <div className="horizontal-fill" style={{ width: `${Math.min(percentage, 100)}%` }}></div>
+                        {MARKERS.map(m => (
+                            <React.Fragment key={m}>
+                                <div className="h-mark" style={{ left: `${(m/MAX_NIVEL)*100}%` }}></div>
+                                <span className="h-mark-label" style={{ left: `${(m/MAX_NIVEL)*100}%` }}>{m}m</span>
+                            </React.Fragment>
+                        ))}
+                    </div>
+                </div>
+                {!exportMode && (
+                    <div className="flex justify-center items-baseline gap-1 mt-2">
+                        <span className={`${compact ? 'text-4xl' : 'text-5xl'} font-black text-blue-600 tracking-tighter`}>{Math.round(percentage)}</span>
+                        <span className={`${compact ? 'text-xl' : 'text-2xl'} font-black text-blue-400`}>%</span>
+                    </div>
+                )}
+            </div>
+        );
+
+        function App() {
+            const [registros, setRegistros] = useState([]);
+            const [nivelTanque, setNivelTanque] = useState("3,20");
+            const [isExporting, setIsExporting] = useState(false);
+            const [showConfirmModal, setShowConfirmModal] = useState(false);
+            const [errorMessage, setErrorMessage] = useState("");
+            const [deferredPrompt, setDeferredPrompt] = useState(null);
+            
+            const [formData, setFormData] = useState({ 
+                bloco: 'POÇO 01', 
+                segundos: '0,00', 
+                status: 'desligado',
+                motivo: 'TANQUE CHEIO',
+                motivoOutros: '',
+                dataParada: new Date().toISOString().split('T')[0],
+                hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+                observacao: ''
+            });
+
+            const [showExport, setShowExport] = useState(false);
+            const exportRef = useRef(null);
+
+            useEffect(() => {
+                const data = localStorage.getItem('oasis_vazao_v26');
+                const tank = localStorage.getItem('oasis_tank_v26');
+                if (data) setRegistros(JSON.parse(data));
+                if (tank) setNivelTanque(tank);
+
+                const handleBeforeInstallPrompt = (e) => {
+                    e.preventDefault();
+                    setDeferredPrompt(e);
+                };
+                window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+                
+                return () => {
+                    window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+                };
+            }, []);
+
+            const stats = useMemo(() => {
+                const totalVazao = registros.reduce((acc, curr) => acc + (Number(curr.vazao) || 0), 0);
+                const vazaoMedia = registros.length > 0 ? totalVazao / registros.length : 0;
+                const ativos = registros.filter(r => r.status === 'ligado' || r.status === 'religado').length;
+                const metros = parseFloat(nivelTanque.replace(",", ".")) || 0;
+                const porcentagem = (metros / MAX_NIVEL) * 100;
+
+                return { 
+                    totalVazao, vazaoMedia, ativos, metros, porcentagem,
+                    totalRegistros: registros.length,
+                    ordenados: [...registros].sort((a, b) => a.bloco.localeCompare(b.bloco))
+                };
+            }, [registros, nivelTanque]);
+
+            const registrosLigados = useMemo(() => {
+                return stats.ordenados.filter(r => r.status === 'ligado' || r.status === 'religado');
+            }, [stats.ordenados]);
+
+            const registrosTanqueCheio = useMemo(() => {
+                return stats.ordenados.filter(r => r.status === 'desligado' && r.motivo === 'TANQUE CHEIO');
+            }, [stats.ordenados]);
+
+            const registrosInterrompidos = useMemo(() => {
+                return stats.ordenados.filter(r => r.status === 'desligado' && r.motivo !== 'TANQUE CHEIO');
+            }, [stats.ordenados]);
+
+            const handleSave = (e) => {
+                e.preventDefault();
+                
+                const segs = parseFloat(formData.segundos.replace(",", ".")) || 0;
+                const nivelAtual = parseFloat(nivelTanque.replace(",", ".")) || 0;
+                
+                if (segs === 0) {
+                    setErrorMessage("Erro: Os segundos da aferição não podem ficar em 0. Preencha um valor válido.");
+                    setTimeout(() => setErrorMessage(""), 5000);
+                    return;
+                }
+
+                if (nivelAtual === 0) {
+                    setErrorMessage("Erro: O nível do tanque não pode ser 0 ou estar vazio.");
+                    setTimeout(() => setErrorMessage(""), 5000);
+                    return;
+                }
+
+                if (!formData.hora) {
+                    setErrorMessage("Erro: A hora da medição precisa estar preenchida.");
+                    setTimeout(() => setErrorMessage(""), 5000);
+                    return;
+                }
+
+                if (formData.status === 'desligado' && formData.motivo === 'MANUTENÇÃO' && !formData.dataParada) {
+                    setErrorMessage("Erro: Informe a Data da Parada para a Manutenção.");
+                    setTimeout(() => setErrorMessage(""), 5000);
+                    return;
+                }
+
+                if (formData.status === 'desligado' && formData.motivo === 'OUTROS' && !formData.motivoOutros.trim()) {
+                    setErrorMessage("Erro: Por favor, especifique o motivo da parada na opção 'OUTROS'.");
+                    setTimeout(() => setErrorMessage(""), 5000);
+                    return;
+                }
+
+                const vazaoCalculada = segs > 0 ? (15 / segs) * 3600 : 0;
+                const motivoFinal = (formData.status === 'desligado' && formData.motivo === 'OUTROS') 
+                    ? formData.motivoOutros.trim().toUpperCase() 
+                    : formData.motivo;
+
+                const novo = { 
+                    ...formData,
+                    motivo: motivoFinal,
+                    vazao: vazaoCalculada, 
+                    id: Date.now()
+                };
+
+                const filtrados = registros.filter(r => r.bloco !== formData.bloco);
+                const atualizados = [novo, ...filtrados];
+                setRegistros(atualizados);
+                localStorage.setItem('oasis_vazao_v26', JSON.stringify(atualizados));
+            };
+
+            const triggerConfirmation = () => {
+                setShowConfirmModal(true);
+            };
+
+            const handleInstallApp = async () => {
+                if (!deferredPrompt) return;
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    setDeferredPrompt(null);
+                }
+            };
+
+            const exportImage = async () => {
+                setIsExporting(true);
+                setShowExport(true);
+                setErrorMessage("");
+                
+                try {
+                    await new Promise((resolve) => setTimeout(resolve, 800));
+                    
+                    const sourceNode = exportRef.current;
+                    if (!sourceNode) throw new Error("Área de exportação não disponível.");
+
+                    sourceNode.style.opacity = "1";
+                    sourceNode.style.left = "0";
+                    sourceNode.style.top = "0";
+                    sourceNode.style.zIndex = "-100";
+
+                    const dataUrl = await window.htmlToImage.toJpeg(sourceNode, {
+                        quality: 0.95, 
+                        backgroundColor: '#ffffff',
+                        pixelRatio: 2, 
+                        width: 1200,
+                        style: { fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }
+                    });
+
+                    sourceNode.style.opacity = "0";
+                    sourceNode.style.left = "-9999px";
+                    sourceNode.style.top = "-9999px";
+                    sourceNode.style.zIndex = "auto";
+
+                    const link = document.createElement('a');
+                    link.download = `Relatorio_Oasis_${new Date().toLocaleDateString('pt-BR').replace(/\//g, '-')}.jpg`;
+                    link.href = dataUrl;
+                    link.click();
+                } catch (error) {
+                    console.error("Falha ao exportar relatório:", error);
+                    setErrorMessage("Não foi possível gerar a imagem devido a restrições de rede. Tente novamente.");
+                    setTimeout(() => setErrorMessage(""), 5000);
+                } finally {
+                    setShowExport(false);
+                    setIsExporting(false);
+                }
+            };
+
+            return (
+                <div className="min-h-screen pb-20 relative overflow-x-hidden">
+                    {errorMessage && (
+                        <div className="fixed top-20 left-1/2 transform -translate-x-1/2 bg-red-600 text-white px-6 py-3 rounded-full shadow-2xl z-50 font-bold text-sm animate-bounce text-center whitespace-nowrap max-w-[90vw]">
+                            {errorMessage}
+                        </div>
+                    )}
+
+                    {showConfirmModal && (
+                        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                            <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 transform transition-all duration-300 scale-100 animate-in fade-in zoom-in-95">
+                                <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-5">
+                                    <SvgIcon name="alertCircle" className="w-8 h-8" />
+                                </div>
+                                <h3 className="text-xl font-black text-slate-900 text-center uppercase tracking-tight">Verificação de Segurança</h3>
+                                <p className="text-sm text-slate-500 text-center mt-3 leading-relaxed">
+                                    Você confirmou e verificou se todos os dados de vazão, horas de aferição e nível do tanque foram inseridos corretamente antes de realizar o envio ou salvar as informações?
+                                </p>
+                                <div className="grid grid-cols-2 gap-3 mt-8">
+                                    <button 
+                                        onClick={() => setShowConfirmModal(false)}
+                                        className="py-3.5 rounded-xl border-2 border-slate-200 font-black text-[11px] uppercase text-slate-500 hover:bg-slate-50 transition-colors"
+                                    >
+                                        Revisar Dados
+                                    </button>
+                                    <button 
+                                        onClick={() => {
+                                            setShowConfirmModal(false);
+                                            exportImage();
+                                        }}
+                                        className="py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[11px] uppercase shadow-md shadow-emerald-600/20 hover:shadow-lg transition-all"
+                                    >
+                                        Sim, Confirmar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    <header className="text-white p-4 sm:p-5 sticky top-0 z-40 shadow-lg" style={{ background: 'linear-gradient(135deg, #072E21 0%, #083526 55%, #0B4A35 100%)' }}>
+                        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+                            <div className="flex items-center gap-4">
+                                <img src={OASIS_LOGO_URL} className="h-12 sm:h-14" alt="Logo" />
+                                <div>
+                                    <h1 className="text-xl sm:text-2xl font-black uppercase leading-none">Painel de Vazão</h1>
+                                    <p className="text-[10px] font-bold text-emerald-200 uppercase tracking-[0.24em] mt-1">Resumo Operacional</p>
+                                </div>
+                            </div>
+                            <div className="flex flex-col sm:flex-row gap-2.5 w-full sm:w-auto">
+                                {deferredPrompt && (
+                                    <button onClick={handleInstallApp} className="bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-sm transition-colors px-6 py-3 rounded-full font-black text-[11px] uppercase flex items-center justify-center gap-2 shadow-md w-full sm:w-auto">
+                                        <SvgIcon name="smartphone" /> Instalar App
+                                    </button>
+                                )}
+                                <button onClick={triggerConfirmation} disabled={isExporting} className="bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 transition-colors px-7 py-3 rounded-full font-black text-[11px] uppercase flex items-center justify-center gap-2 shadow-md w-full sm:w-auto">
+                                    <SvgIcon name="image" /> {isExporting ? "Gerando..." : "Baixar Imagem"}
+                                </button>
+                            </div>
+                        </div>
+                    </header>
+
+                    <main className="max-w-6xl mx-auto p-3 sm:p-5 grid md:grid-cols-[360px_1fr] gap-4 sm:gap-6 mt-3 sm:mt-5">
+                        <div className="space-y-6">
+                            <div className="app-surface p-5 sm:p-6 rounded-3xl">
+                                <div className="flex justify-between items-center mb-4">
+                                    <p className="panel-title flex items-center gap-2">
+                                        <SvgIcon name="droplet" className="w-3.5 h-3.5 text-blue-500" /> Nível Tanque
+                                    </p>
+                                    <span className="text-[11px] font-black text-blue-700 bg-blue-100 px-2.5 py-1 rounded-md whitespace-nowrap">
+                                        {Math.round(stats.porcentagem)}%
+                                    </span>
+                                </div>
+                                <input type="text" value={nivelTanque} 
+                                    onChange={(e) => {
+                                        let val = e.target.value.replace(/\D/g, "");
+                                        let numValue = parseFloat(val || 0) / 100;
+                                        if (numValue > 4.71) numValue = 4.71;
+                                        let formatted = numValue.toFixed(2).replace(".", ",");
+                                        setNivelTanque(formatted);
+                                        localStorage.setItem('oasis_tank_v26', formatted);
+                                    }}
+                                    className="w-full p-3 bg-slate-50 border-2 border-slate-200 rounded-lg text-center font-black text-2xl text-blue-900 outline-none focus:border-blue-400 transition-all mb-4"
+                                />
+                                <div className="mt-4"><HorizontalRuler percentage={stats.porcentagem} value={nivelTanque} compact /></div>
+                            </div>
+
+                            <div className="app-surface p-5 sm:p-6 rounded-3xl">
+                                <form onSubmit={handleSave} className="space-y-5">
+                                    <div className="grid grid-cols-[1fr_100px] gap-3">
+                                        <div>
+                                            <p className="text-[10px] font-black text-slate-400 uppercase mb-2">Unidade</p>
+                                            <select value={formData.bloco} onChange={e => {
+                                                const poçoExistente = registros.find(r => r.bloco === e.target.value);
+                                                if(poçoExistente) {
+                                                    const isStandardMotivo = MOTIVOS_LIST.includes(poçoExistente.motivo);
+                                                    setFormData({
+                                                        ...poçoExistente, 
+                                                        motivo: isStandardMotivo ? poçoExistente.motivo : 'OUTROS',
+                                                        motivoOutros: isStandardMotivo ? '' : poçoExistente.motivo,
+                                                        hora: poçoExistente.hora || new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+                                                        observacao: poçoExistente.observacao || ''
+                                                    });
+                                                }
+                                                else {
+                                                    setFormData({
+                                                        ...formData, 
+                                                        bloco: e.target.value,
+                                                        motivoOutros: '',
+                                                        hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+                                                        observacao: ''
+                                                    });
+                                                }
+                                            }} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all">
+                                                {POCOS_LIST.map(p => <option key={p} value={p}>{p}</option>)}
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <p className="text-[10px] font-black text-slate-400 uppercase mb-2">Hora</p>
+                                            <input 
+                                                type="time" 
+                                                value={formData.hora} 
+                                                onChange={e => setFormData({...formData, hora: e.target.value})} 
+                                                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all"
+                                                required
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <p className="text-[10px] font-black text-slate-400 uppercase mb-2">Status Operacional</p>
+                                        <div className="grid grid-cols-3 gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
+                                            <button 
+                                                type="button" 
+                                                onClick={() => setFormData({...formData, status: 'ligado'})} 
+                                                className={`py-3 rounded-xl font-black text-[10px] uppercase transition-all duration-300 flex flex-col items-center justify-center gap-1.5 ${formData.status === 'ligado' ? 'bg-gradient-to-br from-emerald-400 to-emerald-600 text-white shadow-[0_4px_12px_rgba(16,185,129,0.3)] border-transparent' : 'bg-transparent text-slate-500 hover:bg-white hover:shadow-sm border-transparent'}`}
+                                            >
+                                                <SvgIcon name="power" className={`w-4 h-4 ${formData.status === 'ligado' ? 'text-white' : 'text-slate-400'}`} />
+                                                Ligado
+                                            </button>
+                                            <button 
+                                                type="button" 
+                                                onClick={() => setFormData({...formData, status: 'religado'})} 
+                                                className={`py-3 rounded-xl font-black text-[10px] uppercase transition-all duration-300 flex flex-col items-center justify-center gap-1.5 ${formData.status === 'religado' ? 'bg-gradient-to-br from-amber-400 to-amber-500 text-white shadow-[0_4px_12px_rgba(245,158,11,0.3)] border-transparent' : 'bg-transparent text-slate-500 hover:bg-white hover:shadow-sm border-transparent'}`}
+                                            >
+                                                <SvgIcon name="activity" className={`w-4 h-4 ${formData.status === 'religado' ? 'text-white' : 'text-slate-400'}`} />
+                                                Religado
+                                            </button>
+                                            <button 
+                                                type="button" 
+                                                onClick={() => setFormData({...formData, status: 'desligado'})} 
+                                                className={`py-3 rounded-xl font-black text-[10px] uppercase transition-all duration-300 flex flex-col items-center justify-center gap-1.5 ${formData.status === 'desligado' ? 'bg-gradient-to-br from-rose-500 to-rose-600 text-white shadow-[0_4px_12px_rgba(225,29,72,0.3)] border-transparent' : 'bg-transparent text-slate-500 hover:bg-white hover:shadow-sm border-transparent'}`}
+                                            >
+                                                <SvgIcon name="tool" className={`w-4 h-4 ${formData.status === 'desligado' ? 'text-white' : 'text-slate-400'}`} />
+                                                Desligado
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {formData.status === 'desligado' && (
+                                        <div className="space-y-3 animate-in fade-in slide-in-from-top-2">
+                                            <div className={`grid ${formData.motivo === 'MANUTENÇÃO' || formData.motivo === 'OUTROS' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'} gap-3`}>
+                                                <div>
+                                                    <p className="text-[10px] font-black text-slate-400 uppercase mb-2">Motivo da Parada</p>
+                                                    <select 
+                                                        value={formData.motivo} 
+                                                        onChange={e => setFormData({...formData, motivo: e.target.value})} 
+                                                        className={`w-full p-3 border rounded-xl font-bold text-[11px] outline-none transition-all ${
+                                                            formData.motivo === 'MANUTENÇÃO' ? 'bg-rose-50 border-rose-200 text-rose-700 focus:ring-2 focus:ring-rose-100' : 
+                                                            formData.motivo === 'OUTROS' ? 'bg-purple-50 border-purple-200 text-purple-700 focus:ring-2 focus:ring-purple-100' :
+                                                            'bg-orange-50 border-orange-200 text-orange-700 focus:ring-2 focus:ring-orange-100'
+                                                        }`}
+                                                    >
+                                                        {MOTIVOS_LIST.map(m => <option key={m} value={m}>{m}</option>)}
+                                                    </select>
+                                                </div>
+                                                
+                                                {formData.motivo === 'MANUTENÇÃO' && (
+                                                    <div>
+                                                        <p className="text-[10px] font-black text-slate-400 uppercase mb-2">Data da Parada</p>
+                                                        <input 
+                                                            type="date" 
+                                                            value={formData.dataParada}
+                                                            onChange={e => setFormData({...formData, dataParada: e.target.value})}
+                                                            className="w-full p-3 bg-rose-50 border border-rose-200 rounded-xl font-bold text-rose-800 text-[11px] outline-none focus:ring-2 focus:ring-rose-100 transition-all"
+                                                        />
+                                                    </div>
+                                                )}
+
+                                                {formData.motivo === 'OUTROS' && (
+                                                    <div>
+                                                        <p className="text-[10px] font-black text-slate-400 uppercase mb-2">Especifique o Motivo</p>
+                                                        <input 
+                                                            type="text" 
+                                                            value={formData.motivoOutros}
+                                                            onChange={e => setFormData({...formData, motivoOutros: e.target.value})}
+                                                            placeholder="Digite o motivo..."
+                                                            className="w-full p-3 bg-purple-50 border border-purple-200 rounded-xl font-bold text-purple-800 text-[11px] outline-none focus:ring-2 focus:ring-purple-100 transition-all uppercase placeholder:font-normal placeholder:lowercase"
+                                                        />
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    <div>
+                                        <p className="text-[10px] font-black text-slate-400 uppercase mb-2">Segundos (15L)</p>
+                                        <input type="text" value={formData.segundos}
+                                            onChange={e => {
+                                                let val = e.target.value.replace(/\D/g, "");
+                                                let formatted = (parseFloat(val || 0) / 100).toFixed(2).replace(".", ",");
+                                                setFormData({...formData, segundos: formatted});
+                                            }}
+                                            className={`w-full p-4 border-[3px] rounded-xl text-center font-black text-2xl outline-none transition-all shadow-sm ${
+                                                formData.status === 'desligado' ? 'bg-rose-50/50 border-rose-300 text-rose-900 focus:border-rose-500 focus:ring-[6px] focus:ring-rose-500/20 shadow-[0_0_15px_rgba(244,63,94,0.1)]' : 
+                                                formData.status === 'religado' ? 'bg-amber-50/50 border-amber-300 text-amber-900 focus:border-amber-500 focus:ring-[6px] focus:ring-amber-500/20 shadow-[0_0_15px_rgba(245,158,11,0.1)]' :
+                                                'bg-emerald-50/50 border-emerald-400 text-emerald-900 focus:border-emerald-500 focus:ring-[6px] focus:ring-emerald-500/20 shadow-[0_0_15px_rgba(16,185,129,0.15)]'
+                                            }`}
+                                        />
+                                    </div>
+
+                                    <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 shadow-[0_4px_12px_rgba(245,158,11,0.05)] relative overflow-hidden transition-all focus-within:border-amber-400">
+                                        <div className="absolute top-0 left-0 w-1.5 h-full bg-amber-400"></div>
+                                        <label className="flex items-center gap-2 text-[10px] font-black text-amber-800 uppercase tracking-wider mb-2.5">
+                                            <span className="p-1 bg-amber-200 text-amber-800 rounded-md"><SvgIcon name="clipboard" className="w-3.5 h-3.5" /></span>
+                                            Nota / Observação
+                                            <span className="bg-amber-200/80 text-amber-900 px-2 py-0.5 rounded-md whitespace-nowrap text-[8px] font-extrabold ml-auto border border-amber-300">OPCIONAL</span>
+                                        </label>
+                                        <textarea 
+                                            value={formData.observacao}
+                                            onChange={e => setFormData({...formData, observacao: e.target.value})}
+                                            placeholder="Ex: Religado após limpeza, ou motivo da manutenção..."
+                                            className="w-full p-3.5 bg-white border border-amber-200 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:border-amber-400 focus:ring-4 focus:ring-amber-100 transition-all resize-none h-24 placeholder:font-normal placeholder:text-slate-400 shadow-inner"
+                                        ></textarea>
+                                    </div>
+
+                                    <button className="w-full text-white py-4 mt-2 rounded-xl font-black uppercase text-[11px] tracking-widest shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all active:translate-y-0" style={{ background: 'linear-gradient(135deg, #073D2B 0%, #0C5C40 100%)' }}>
+                                        Salvar Registro
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div className="space-y-6">
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                                <div className="p-4 rounded-2xl text-white text-center shadow-md" style={{ background: 'linear-gradient(145deg, #2563EB 0%, #1D4ED8 100%)' }}>
+                                    <p className="text-[9px] font-black text-blue-100 uppercase tracking-widest mb-1.5 opacity-90">Vazão Total</p>
+                                    <p className="text-xl sm:text-2xl font-black text-white">{(stats.totalVazao || 0).toLocaleString('pt-BR', {maximumFractionDigits:0})}</p>
+                                    <p className="text-[8px] font-bold text-blue-100 mt-1.5 uppercase">L/H (Geral)</p>
+                                </div>
+                                <div className="p-4 rounded-2xl border text-center shadow-sm" style={{ background: '#EEF4FF', borderColor: '#D7E5FF' }}>
+                                    <p className="text-[9px] font-black text-blue-500 uppercase tracking-widest mb-1.5 opacity-90">Média</p>
+                                    <p className="text-xl sm:text-2xl font-black text-blue-700">{(stats.vazaoMedia || 0).toLocaleString('pt-BR', {maximumFractionDigits:0})}</p>
+                                    <p className="text-[8px] font-bold text-blue-400 mt-1.5 uppercase">L/H</p>
+                                </div>
+                                <div className="p-4 rounded-2xl border text-center shadow-sm" style={{ background: '#FFFFFF', borderColor: '#DCE3ED' }}>
+                                    <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1.5 opacity-90">Nível</p>
+                                    <p className="text-xl sm:text-2xl font-black text-slate-800">{Math.round(stats.porcentagem)}%</p>
+                                    <p className="text-[8px] font-bold text-slate-500 mt-1.5 uppercase">{nivelTanque}m</p>
+                                </div>
+                                <div className="p-4 rounded-2xl text-white text-center shadow-md" style={{ background: 'linear-gradient(145deg, #059669 0%, #047857 100%)' }}>
+                                    <p className="text-[9px] font-black text-emerald-100 uppercase tracking-widest mb-1.5 opacity-90">Ativos</p>
+                                    <p className="text-xl sm:text-2xl font-black">{stats.ativos}</p>
+                                    <p className="text-[8px] font-bold text-emerald-100 mt-1.5 uppercase">de {stats.totalRegistros}</p>
+                                </div>
+                            </div>
+
+                            <div className="app-surface rounded-3xl overflow-hidden shadow-sm">
+                                <div className="p-5 bg-slate-50/80 border-b border-slate-200 text-[11px] font-black text-slate-500 uppercase tracking-widest">Monitoramento em Tempo Real</div>
+                                {stats.ordenados.length === 0 ? (
+                                    <div className="p-10 text-center text-slate-400 font-medium">Nenhum registro encontrado. Cadastre um poço ao lado.</div>
+                                ) : (
+                                    stats.ordenados.map(reg => (
+                                        <div key={reg.id} className="p-5 sm:p-6 border-b border-slate-100 hover:bg-slate-50/50 transition-colors">
+                                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                                <div className="flex items-start gap-4">
+                                                    <div className={`p-3 rounded-2xl shadow-sm border ${
+                                                        reg.status === 'ligado' ? 'bg-emerald-50 border-emerald-100 text-emerald-600' : 
+                                                        reg.status === 'religado' ? 'bg-amber-50 border-amber-100 text-amber-500' : 
+                                                        'bg-rose-50 border-rose-100 text-rose-500'
+                                                    }`}>
+                                                        <SvgIcon name={reg.status === 'desligado' ? "database" : "activity"} className="w-6 h-6" />
+                                                    </div>
+                                                    <div>
+                                                        <div className="flex flex-wrap items-center gap-3">
+                                                            <p className="text-lg font-black text-slate-900">{reg.bloco}</p>
+                                                            
+                                                            {reg.status === 'ligado' && (
+                                                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-200 bg-emerald-50 text-[9px] font-extrabold text-emerald-700 uppercase tracking-widest shadow-sm">
+                                                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dot-pulse"></span> Ligado
+                                                                </span>
+                                                            )}
+                                                            {reg.status === 'religado' && (
+                                                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-amber-200 bg-amber-50 text-[9px] font-extrabold text-amber-700 uppercase tracking-widest shadow-sm">
+                                                                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Religado
+                                                                </span>
+                                                            )}
+                                                            {reg.status === 'desligado' && (
+                                                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-rose-200 bg-rose-50 text-[9px] font-extrabold text-rose-700 uppercase tracking-widest shadow-sm">
+                                                                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Desligado
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        
+                                                        <div className="flex gap-2.5 mt-2.5 items-center flex-wrap">
+                                                            {(() => {
+                                                                const styles = getTimeBadgeStyles(reg);
+                                                                return (
+                                                                    <span className={`text-[10px] font-black flex items-center gap-1.5 border-2 rounded-lg px-2.5 py-1 whitespace-nowrap ${styles.bg} ${styles.text} ${styles.anim}`}>
+                                                                        <SvgIcon name="clock" className={`w-3.5 h-3.5 shrink-0 ${styles.icon}`} />
+                                                                        Aferido às: {reg.hora || '--:--'}
+                                                                    </span>
+                                                                );
+                                                            })()}
+                                                            
+                                                            {reg.status === 'desligado' && (
+                                                                <>
+                                                                    <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-lg border text-[9px] font-extrabold uppercase tracking-widest shadow-sm ${
+                                                                        reg.motivo === 'MANUTENÇÃO' ? 'bg-gradient-to-r from-rose-500 to-rose-600 text-white border-rose-700' : 
+                                                                        reg.motivo === 'TANQUE CHEIO' ? 'bg-blue-100 text-blue-700 border-blue-200' :
+                                                                        'bg-orange-100 text-orange-700 border-orange-200'
+                                                                    }`}>
+                                                                        {reg.motivo}
+                                                                    </span>
+                                                                    
+                                                                    {reg.motivo === 'MANUTENÇÃO' && reg.dataParada && (
+                                                                        <div className="flex items-stretch border border-rose-200 rounded-lg shadow-sm overflow-hidden bg-white ml-1">
+                                                                            <span className="px-2.5 py-1 bg-rose-50 text-[9px] font-bold text-rose-600 uppercase flex items-center">
+                                                                                Desde {reg.dataParada.split('-').reverse().join('/')}
+                                                                            </span>
+                                                                            <span className="px-3 py-1 bg-gradient-to-r from-rose-500 to-rose-600 text-[10px] font-black text-white flex items-center shadow-inner">
+                                                                                {calcularDiasParado(reg.dataParada, reg.id)} {calcularDiasParado(reg.dataParada, reg.id) === 1 ? 'dia' : 'dias'}
+                                                                            </span>
+                                                                        </div>
+                                                                    )}
+                                                                </>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div className="flex items-center justify-between sm:justify-start gap-6 w-full sm:w-auto mt-2 sm:mt-0">
+                                                    <div className={`text-right ml-auto sm:ml-0 px-4 py-2 rounded-2xl border-[3px] bg-white shadow-md relative overflow-hidden group ${
+                                                        reg.status === 'ligado' ? 'border-emerald-400 shadow-[0_4px_20px_rgba(16,185,129,0.15)]' : 
+                                                        reg.status === 'religado' ? 'border-amber-400 shadow-[0_4px_20px_rgba(245,158,11,0.15)]' : 
+                                                        'border-rose-400 shadow-[0_4px_20px_rgba(244,63,94,0.15)]'
+                                                    }`}>
+                                                        <div className={`absolute top-0 left-0 w-full h-full opacity-10 ${
+                                                            reg.status === 'ligado' ? 'bg-emerald-400' : 
+                                                            reg.status === 'religado' ? 'bg-amber-400' : 
+                                                            'bg-rose-400'
+                                                        }`}></div>
+                                                        <p className={`text-2xl font-black leading-none tracking-tight relative z-10 ${
+                                                            reg.status === 'ligado' ? 'text-emerald-600' : 
+                                                            reg.status === 'religado' ? 'text-amber-500' : 
+                                                            'text-rose-500'
+                                                        }`}>
+                                                            {(reg.vazao || 0).toLocaleString('pt-BR', {maximumFractionDigits:0})} <span className="text-[11px] font-bold text-slate-400">L/h</span>
+                                                        </p>
+                                                        <p className="text-[10px] font-bold text-slate-500 uppercase mt-1 relative z-10">
+                                                            Aferição: <span className="text-slate-800">{reg.segundos}s</span>
+                                                        </p>
+                                                    </div>
+                                                    <button onClick={() => {
+                                                        const novos = registros.filter(r => r.id !== reg.id);
+                                                        setRegistros(novos);
+                                                        localStorage.setItem('oasis_vazao_v26', JSON.stringify(novos));
+                                                    }} className="bg-slate-50 border border-slate-200 text-slate-400 hover:bg-rose-50 hover:text-rose-500 hover:border-rose-200 p-2.5 rounded-xl transition-all shadow-sm">
+                                                        <SvgIcon name="trash" className="w-4 h-4" />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            
+                                            {reg.observacao && (
+                                                <div className="mt-5 bg-amber-50/60 border border-amber-200 rounded-xl p-4 flex items-start gap-3 sm:ml-16 shadow-sm">
+                                                    <div className="p-1.5 bg-amber-100 rounded-lg shrink-0 mt-0.5">
+                                                        <SvgIcon name="clipboard" className="w-3.5 h-3.5 text-amber-600" />
+                                                    </div>
+                                                    <p className="text-[13px] font-medium text-amber-900 leading-relaxed">
+                                                        <strong className="font-black uppercase text-amber-700 text-[10px] tracking-widest block mb-1">Nota Operacional</strong>
+                                                        {reg.observacao}
+                                                    </p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+                        </div>
+                    </main>
+
+                    {showExport && (
+                        <div id="export-container" ref={exportRef}>
+                            <div className="px-10 py-8 text-white border-b-[8px] border-emerald-600" style={{background: 'linear-gradient(135deg, #0D5B46 0%, #0F6A52 55%, #158368 100%)'}}>
+                                <div className="grid grid-cols-[120px_minmax(0,1fr)_300px] items-center gap-6 min-h-[112px]">
+                                    <div className="flex justify-center">
+                                        <img src={OASIS_LOGO_URL} className="h-[96px] w-auto" crossOrigin="anonymous" />
+                                    </div>
+                                    <div className="text-left min-w-0">
+                                        <h1 className="text-[34px] font-extrabold uppercase tracking-tight leading-none mb-1.5 text-white">Fazenda Oásis</h1>
+                                        <p className="text-[15px] font-black text-emerald-200 uppercase tracking-[0.16em] mb-1">Gestão de Vazão Hídrica</p>
+                                        <p className="text-[12px] font-medium text-emerald-100 opacity-90">Relatório Consolidado de Poços</p>
+                                    </div>
+                                    <div className="text-center bg-white/10 border border-white/20 rounded-2xl px-5 py-3.5 backdrop-blur-md w-[300px] self-center justify-self-end shadow-inner">
+                                        <p className="text-[11px] font-black text-emerald-100 uppercase tracking-widest mb-1.5">Relatório Gerado em</p>
+                                        <p className="text-3xl font-black leading-none">{new Date().toLocaleDateString('pt-BR')}</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="p-10 bg-slate-50 space-y-8">
+                                <div className="grid grid-cols-3 gap-6">
+                                    <div className="export-stat-card text-white shadow-lg" style={{ background: 'linear-gradient(145deg, #2563EB 0%, #1D4ED8 100%)' }}>
+                                        <p className="text-[11px] font-black text-blue-100 uppercase tracking-widest mb-1.5">Vazão Total Atual</p>
+                                        <p className="text-4xl font-black text-white leading-none">{(stats.totalVazao || 0).toLocaleString('pt-BR', {maximumFractionDigits:0})}</p>
+                                        <p className="text-[10px] font-bold text-blue-100 mt-2.5 uppercase">Litros por Hora</p>
+                                    </div>
+                                    <div className="export-stat-card border shadow-sm" style={{ background: '#EEF4FF', borderColor: '#D7E5FF' }}>
+                                        <p className="text-[11px] font-black text-blue-500 uppercase tracking-widest mb-1.5">Média por Poço</p>
+                                        <p className="text-4xl font-black text-blue-700 leading-none">{(stats.vazaoMedia || 0).toLocaleString('pt-BR', {maximumFractionDigits:0})}</p>
+                                        <p className="text-[10px] font-bold text-blue-400 mt-2.5 uppercase">L/H (Geral)</p>
+                                    </div>
+                                    <div className="export-stat-card text-white shadow-lg" style={{ background: '#1F9F77' }}>
+                                        <p className="text-[11px] font-black text-emerald-100 uppercase tracking-widest mb-1.5">Poços Operacionais</p>
+                                        <p className="text-5xl font-black leading-none">{stats.ativos}</p>
+                                        <p className="text-[10px] font-bold text-emerald-50 mt-3 uppercase">de {stats.totalRegistros} registrados</p>
+                                    </div>
+                                </div>
+
+                                <div className="bg-white rounded-3xl p-8 px-10 text-center shadow-sm border border-slate-200">
+                                    <div className="flex justify-between items-center mb-6">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-4.5 h-4.5 bg-blue-500 rounded-full shadow-md"></div>
+                                            <p className="text-lg font-black text-slate-800 uppercase tracking-wider">Nível de Armazenamento do Tanque Hídrico</p>
+                                        </div>
+                                        <div className="bg-blue-600 text-white px-6 py-2.5 rounded-2xl font-black text-2xl leading-none shadow-md whitespace-nowrap">
+                                            {nivelTanque}m <span className="text-lg font-bold opacity-80 font-semibold">({Math.round(stats.porcentagem)}%)</span>
+                                        </div>
+                                    </div>
+                                    <HorizontalRuler percentage={stats.porcentagem} value={nivelTanque} exportMode />
+                                </div>
+
+                                {/* Seção 1: Ligados / Religados */}
+                                {registrosLigados.length > 0 && (
+                                    <div className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200">
+                                        <div className="bg-emerald-900 py-4 px-6 flex items-center justify-between border-b border-emerald-800">
+                                            <div className="flex items-center gap-2">
+                                                <span className="w-3 h-3 bg-emerald-400 rounded-full"></span>
+                                                <h2 className="text-[13px] font-black text-white uppercase tracking-[0.2em]">Parte 1: Poços em Operação (Ligados / Religados)</h2>
+                                            </div>
+                                            <span className="text-[10px] font-bold text-emerald-300 uppercase tracking-widest whitespace-nowrap">Ativos</span>
+                                        </div>
+
+                                        <table className="w-full text-left border-collapse bg-white">
+                                            <thead>
+                                                <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-black text-slate-500 uppercase tracking-wider text-center">
+                                                    <th className="py-4 px-4 w-[25%] text-left whitespace-nowrap">Unidade</th>
+                                                    <th className="py-4 px-4 w-[20%] text-center whitespace-nowrap">Status</th>
+                                                    <th className="py-4 px-4 w-[25%] text-center whitespace-nowrap">Diagnóstico</th>
+                                                    <th className="py-4 px-4 w-[15%] text-center whitespace-nowrap">Aferição</th>
+                                                    <th className="py-4 px-4 text-center w-[15%] whitespace-nowrap">Vazão Atual</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-slate-100">
+                                                {registrosLigados.map((r, index) => (
+                                                    <React.Fragment key={r.id}>
+                                                        <tr className={`table-row-spacing ${index % 2 === 0 ? "bg-white" : "bg-slate-50/50"} ${r.observacao ? 'border-b-0' : ''}`}>
+                                                            <td className="px-5 font-extrabold text-slate-900 text-left">
+                                                                <p className="text-xl leading-none mb-2.5 whitespace-nowrap">{r.bloco}</p>
+                                                                {(() => {
+                                                                    const styles = getTimeBadgeStyles(r);
+                                                                    return (
+                                                                        <div className={`inline-flex items-center gap-1 border-2 font-extrabold text-[10px] px-2.5 py-1 rounded-lg mt-1 whitespace-nowrap shadow-sm ${styles.bg} ${styles.border} ${styles.text}`}>
+                                                                            <SvgIcon name="clock" className={`w-3 h-3 ${styles.icon}`} /> Reg: {r.hora || '--:--'}
+                                                                        </div>
+                                                                    );
+                                                                })()}
+                                                            </td>
+                                                            <td className="px-4 text-center">
+                                                                {r.status === 'religado' ? (
+                                                                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-amber-200 bg-amber-50 text-[10px] font-black text-amber-700 uppercase tracking-wider shadow-sm whitespace-nowrap">
+                                                                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span> RELIGADO
+                                                                    </span>
+                                                                ) : (
+                                                                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-emerald-200 bg-emerald-50 text-[10px] font-black text-emerald-700 uppercase tracking-wider shadow-sm whitespace-nowrap">
+                                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> LIGADO
+                                                                    </span>
+                                                                )}
+                                                            </td>
+                                                            <td className="px-4 text-center">
+                                                                {r.status === 'religado' ? (
+                                                                    <div className="flex items-center justify-center gap-1.5 text-amber-700 mx-auto whitespace-nowrap">
+                                                                        <SvgIcon name="alertCircle" className="w-3.5 h-3.5" />
+                                                                        <span className="text-[11px] font-semibold uppercase">Reativado / Em observação</span>
+                                                                    </div>
+                                                                ) : (
+                                                                    <div className="flex items-center justify-center gap-1.5 text-emerald-700 mx-auto whitespace-nowrap">
+                                                                        <SvgIcon name="activity" className="w-3.5 h-3.5" />
+                                                                        <span className="text-[11px] font-semibold uppercase">Operando sem anormalidades</span>
+                                                                    </div>
+                                                                )}
+                                                            </td>
+                                                            <td className="px-4 text-center">
+                                                                <span className="inline-flex items-center justify-center px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-bold text-sm text-slate-700 whitespace-nowrap shadow-sm">
+                                                                    {r.segundos}s
+                                                                </span>
+                                                            </td>
+                                                            <td className="px-4 text-center">
+                                                                <div className={`inline-flex items-center justify-center min-w-[120px] px-3.5 py-2 rounded-xl border ${r.status === 'religado' ? 'border-amber-200 bg-amber-50' : 'border-emerald-200 bg-emerald-50'} mx-auto whitespace-nowrap shadow-sm`}>
+                                                                    <span className={`text-2xl font-black ${r.status === 'religado' ? 'text-amber-600' : 'text-emerald-600'}`}>
+                                                                        {(r.vazao || 0).toLocaleString('pt-BR', {maximumFractionDigits:0})}
+                                                                    </span>
+                                                                    <span className={`text-[11px] font-bold ml-1 ${r.status === 'religado' ? 'text-amber-500' : 'text-emerald-500/80'}`}>L/h</span>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                        {r.observacao && (
+                                                            <tr className={`${index % 2 === 0 ? "bg-white" : "bg-slate-50/50"}`}>
+                                                                <td colSpan="5" className="px-5 pb-5 pt-0">
+                                                                    <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-4 shadow-sm text-left mx-2 mt-1 mb-2">
+                                                                        <span className="text-[11px] font-black text-amber-700 uppercase tracking-widest block mb-1">Nota / Correção Operacional:</span>
+                                                                        <span className="text-[16px] font-medium text-amber-900 leading-relaxed">{r.observacao}</span>
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                        )}
+                                                    </React.Fragment>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+
+                                {/* Seção 2: Tanque Cheio */}
+                                {registrosTanqueCheio.length > 0 && (
+                                    <div className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200">
+                                        <div className="bg-blue-900 py-4 px-6 flex items-center justify-between border-b border-blue-850">
+                                            <div className="flex items-center gap-2">
+                                                <span className="w-3 h-3 bg-blue-400 rounded-full"></span>
+                                                <h2 className="text-[13px] font-black text-white uppercase tracking-[0.2em]">Parte 2: Poços Desligados (Tanque Cheio)</h2>
+                                            </div>
+                                            <span className="text-[10px] font-bold text-blue-300 uppercase tracking-widest whitespace-nowrap">Capacidade Máxima</span>
+                                        </div>
+
+                                        <table className="w-full text-left border-collapse bg-white">
+                                            <thead>
+                                                <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-black text-slate-500 uppercase tracking-wider text-center">
+                                                    <th className="py-4 px-4 w-[25%] text-left whitespace-nowrap">Unidade</th>
+                                                    <th className="py-4 px-4 w-[20%] text-center whitespace-nowrap">Status</th>
+                                                    <th className="py-4 px-4 w-[25%] text-center whitespace-nowrap">Diagnóstico</th>
+                                                    <th className="py-4 px-4 w-[15%] text-center whitespace-nowrap">Aferição</th>
+                                                    <th className="py-4 px-4 text-center w-[15%] whitespace-nowrap">Última Vazão</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-slate-100">
+                                                {registrosTanqueCheio.map((r, index) => (
+                                                    <React.Fragment key={r.id}>
+                                                        <tr className={`table-row-spacing ${index % 2 === 0 ? "bg-white" : "bg-slate-50/50"} ${r.observacao ? 'border-b-0' : ''}`}>
+                                                            <td className="px-5 font-extrabold text-slate-900 text-left">
+                                                                <p className="text-xl leading-none mb-2.5 whitespace-nowrap">{r.bloco}</p>
+                                                                {(() => {
+                                                                    const styles = getTimeBadgeStyles(r);
+                                                                    return (
+                                                                        <div className={`inline-flex items-center gap-1 border-2 font-extrabold text-[10px] px-2.5 py-1 rounded-lg mt-1 whitespace-nowrap shadow-sm ${styles.bg} ${styles.border} ${styles.text}`}>
+                                                                            <SvgIcon name="clock" className={`w-3 h-3 ${styles.icon}`} /> Reg: {r.hora || '--:--'}
+                                                                        </div>
+                                                                    );
+                                                                })()}
+                                                            </td>
+                                                            <td className="px-4 text-center">
+                                                                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-blue-200 bg-blue-50 text-[10px] font-black text-blue-700 uppercase tracking-wider shadow-sm whitespace-nowrap">
+                                                                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span> T. CHEIO
+                                                                </span>
+                                                            </td>
+                                                            <td className="px-4 text-center">
+                                                                <span className="text-[11px] font-bold text-blue-600 uppercase block text-center whitespace-nowrap">
+                                                                    Desativação preventiva
+                                                                </span>
+                                                            </td>
+                                                            <td className="px-4 text-center">
+                                                                <span className="inline-flex items-center justify-center px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-bold text-sm text-slate-700 whitespace-nowrap shadow-sm">
+                                                                    {r.segundos}s
+                                                                </span>
+                                                            </td>
+                                                            <td className="px-4 text-center">
+                                                                <div className="inline-flex items-center justify-center min-w-[120px] px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 mx-auto whitespace-nowrap shadow-sm">
+                                                                    <span className="text-2xl font-black text-blue-600">
+                                                                        {(r.vazao || 0).toLocaleString('pt-BR', {maximumFractionDigits:0})}
+                                                                    </span>
+                                                                    <span className="text-[11px] font-bold ml-1 text-blue-500/80">L/h</span>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                        {r.observacao && (
+                                                            <tr className={`${index % 2 === 0 ? "bg-white" : "bg-slate-50/50"}`}>
+                                                                <td colSpan="5" className="px-5 pb-5 pt-0">
+                                                                    <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-4 shadow-sm text-left mx-2 mt-1 mb-2">
+                                                                        <span className="text-[11px] font-black text-amber-700 uppercase tracking-widest block mb-1">Nota / Correção Operacional:</span>
+                                                                        <span className="text-[16px] font-medium text-amber-900 leading-relaxed">{r.observacao}</span>
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                        )}
+                                                    </React.Fragment>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+
+                                {/* Seção 3: Interrompidos / Manutenção / Outros */}
+                                {registrosInterrompidos.length > 0 && (
+                                    <div className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200">
+                                        <div className="bg-slate-800 py-4 px-6 flex items-center justify-between border-b border-slate-700">
+                                            <div className="flex items-center gap-2">
+                                                <span className="w-3 h-3 bg-rose-400 rounded-full"></span>
+                                                <h2 className="text-[13px] font-black text-white uppercase tracking-[0.2em]">Parte 3: Poços Interrompidos (Manutenção / Outros)</h2>
+                                            </div>
+                                            <span className="text-[10px] font-bold text-orange-300 uppercase tracking-widest whitespace-nowrap">Ações Operacionais</span>
+                                        </div>
+
+                                        <table className="w-full text-left border-collapse bg-white">
+                                            <thead>
+                                                <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-black text-slate-500 uppercase tracking-wider text-center">
+                                                    <th className="py-4 px-4 w-[25%] text-left whitespace-nowrap">Unidade</th>
+                                                    <th className="py-4 px-4 w-[20%] text-center whitespace-nowrap">Status / Evento</th>
+                                                    <th className="py-4 px-4 w-[25%] text-center whitespace-nowrap">Janela de Tempo / Causa</th>
+                                                    <th className="py-4 px-4 w-[15%] text-center whitespace-nowrap">Aferição</th>
+                                                    <th className="py-4 px-4 text-center w-[15%] whitespace-nowrap">Última Vazão</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-slate-100">
+                                                {registrosInterrompidos.map((r, index) => {
+                                                    let badgeStyle = "bg-orange-50 border-orange-200 text-orange-700";
+                                                    let dotStyle = "bg-orange-500";
+                                                    let detail = null;
+
+                                                    if (r.motivo === "MANUTENÇÃO") {
+                                                        badgeStyle = "bg-gradient-to-r from-rose-500 to-rose-600 text-white border-rose-700";
+                                                        dotStyle = "hidden"; 
+                                                        detail = (
+                                                            <div className="inline-flex overflow-hidden rounded-lg border border-rose-200 shadow-sm mx-auto bg-white">
+                                                                <span className="px-3 py-1.5 bg-rose-50 text-[10px] font-bold text-rose-600 uppercase flex items-center">
+                                                                    Desde {r.dataParada.split('-').reverse().join('/')}
+                                                                </span>
+                                                                <span className="px-4 py-1.5 bg-gradient-to-r from-rose-500 to-rose-600 text-[11px] font-black text-white shadow-inner flex items-center">
+                                                                    {calcularDiasParado(r.dataParada, r.id)} {calcularDiasParado(r.dataParada, r.id) === 1 ? 'dia' : 'dias'}
+                                                                </span>
+                                                            </div>
+                                                        );
+                                                    } else {
+                                                        detail = (
+                                                            <span className="text-[11px] font-bold text-orange-600 uppercase tracking-wide block text-center whitespace-nowrap">
+                                                                Aguardando liberação operacional
+                                                            </span>
+                                                        );
+                                                    }
+
+                                                    return (
+                                                        <React.Fragment key={r.id}>
+                                                            <tr className={`table-row-spacing ${index % 2 === 0 ? "bg-white" : "bg-slate-50/50"} ${r.observacao ? 'border-b-0' : ''}`}>
+                                                                <td className="px-5 font-extrabold text-slate-900 text-left">
+                                                                    <p className="text-xl leading-none mb-2.5 whitespace-nowrap">{r.bloco}</p>
+                                                                    {(() => {
+                                                                        const styles = getTimeBadgeStyles(r);
+                                                                        return (
+                                                                            <div className={`inline-flex items-center gap-1 border-2 font-extrabold text-[10px] px-2.5 py-1 rounded-lg mt-1 whitespace-nowrap shadow-sm ${styles.bg} ${styles.border} ${styles.text}`}>
+                                                                                <SvgIcon name="clock" className={`w-3 h-3 ${styles.icon}`} /> Reg: {r.hora || '--:--'}
+                                                                            </div>
+                                                                        );
+                                                                    })()}
+                                                                </td>
+                                                                <td className="px-4 text-center">
+                                                                    <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[10px] font-black uppercase tracking-wider shadow-sm whitespace-nowrap ${badgeStyle}`}>
+                                                                        {r.motivo !== "MANUTENÇÃO" && <span className={`w-1.5 h-1.5 rounded-full ${dotStyle}`}></span>}
+                                                                        {r.motivo}
+                                                                    </span>
+                                                                </td>
+                                                                <td className="px-4 text-center">
+                                                                    {detail}
+                                                                </td>
+                                                                <td className="px-4 text-center">
+                                                                    <span className="inline-flex items-center justify-center px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-bold text-sm text-slate-700 whitespace-nowrap shadow-sm">
+                                                                        {r.segundos}s
+                                                                    </span>
+                                                                </td>
+                                                                <td className="px-4 text-center">
+                                                                    <div className={`inline-flex items-center justify-center min-w-[120px] px-3.5 py-2 rounded-xl border mx-auto whitespace-nowrap shadow-sm ${r.motivo === 'MANUTENÇÃO' ? 'border-rose-200 bg-rose-50' : 'border-amber-200 bg-amber-50'}`}>
+                                                                        <span className={`text-2xl font-black ${r.motivo === 'MANUTENÇÃO' ? 'text-rose-600' : 'text-amber-600'}`}>
+                                                                            {(r.vazao || 0).toLocaleString('pt-BR', {maximumFractionDigits:0})}
+                                                                        </span>
+                                                                        <span className={`text-[11px] font-bold ml-1 ${r.motivo === 'MANUTENÇÃO' ? 'text-rose-500/80' : 'text-amber-500/80'}`}>L/h</span>
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                            {r.observacao && (
+                                                                <tr className={`${index % 2 === 0 ? "bg-white" : "bg-slate-50/50"}`}>
+                                                                    <td colSpan="5" className="px-5 pb-5 pt-0">
+                                                                        <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-4 shadow-sm text-left mx-2 mt-1 mb-2">
+                                                                            <span className="text-[11px] font-black text-amber-700 uppercase tracking-widest block mb-1">Nota / Correção Operacional:</span>
+                                                                            <span className="text-[16px] font-medium text-amber-900 leading-relaxed">{r.observacao}</span>
+                                                                        </div>
+                                                                    </td>
+                                                                </tr>
+                                                            )}
+                                                        </React.Fragment>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
